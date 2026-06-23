@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#03c75a">
+<title>네이버 블로그 포스팅 도우미</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: #f0f4f8;
+    color: #2d3748;
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #03c75a, #00a550);
+    color: white;
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 18px; font-weight: 700; }
+  header span { font-size: 12px; opacity: 0.85; }
+  .logo { font-size: 22px; }
+
+  .api-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 7px 12px;
+  }
+  .api-bar label { font-size: 12px; opacity: 0.9; white-space: nowrap; }
+  .api-bar input {
+    width: 200px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: none;
+    font-size: 12px;
+    background: rgba(255,255,255,0.9);
+    color: #2d3748;
+  }
+  .api-bar input:focus { outline: none; background: white; }
+  .api-bar button {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .api-bar .btn-save { background: white; color: #00a550; }
+  .api-bar .btn-test { background: rgba(255,255,255,0.2); color: white; }
+  .api-bar .btn-test:hover { background: rgba(255,255,255,0.35); }
+  #apiStatus {
+    font-size: 11px;
+    color: rgba(255,255,255,0.9);
+    white-space: nowrap;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 24px;
+  }
+
+  /* 사이드바 */
+  .sidebar { display: flex; flex-direction: column; gap: 20px; }
+
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+
+  .card h2 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    color: #1a202c;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4a5568;
+    margin-bottom: 5px;
+  }
+
+  input[type="text"], input[type="password"], textarea, select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #2d3748;
+    background: #f8fafc;
+    transition: border-color 0.2s;
+    font-family: inherit;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: #03c75a;
+    background: white;
+  }
+
+  textarea { resize: vertical; line-height: 1.6; }
+
+  .form-group { margin-bottom: 14px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+
+  .btn-primary {
+    background: #03c75a;
+    color: white;
+    width: 100%;
+  }
+  .btn-primary:hover { background: #00a550; }
+  .btn-primary:disabled { background: #a0aec0; cursor: not-allowed; }
+
+  .btn-secondary {
+    background: #edf2f7;
+    color: #4a5568;
+  }
+  .btn-secondary:hover { background: #e2e8f0; }
+
+  .btn-danger {
+    background: #fff5f5;
+    color: #e53e3e;
+    border: 1px solid #fed7d7;
+  }
+  .btn-danger:hover { background: #fed7d7; }
+
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  /* API 키 */
+  .api-key-wrapper {
+    position: relative;
+  }
+  .api-key-wrapper input { padding-right: 70px; }
+  .api-key-toggle {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 12px;
+    color: #718096;
+    padding: 2px 6px;
+  }
+
+  /* 키워드 태그 */
+  .keyword-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .tag {
+    background: #e6f7ef;
+    color: #00a550;
+    border: 1px solid #b2dfcc;
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tag:hover { background: #03c75a; color: white; border-color: #03c75a; }
+  .tag.selected { background: #03c75a; color: white; border-color: #03c75a; }
+
+  /* 템플릿 */
+  .template-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .template-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .template-item:hover { border-color: #03c75a; background: #f0fff7; }
+  .template-item span { font-size: 13px; font-weight: 600; }
+  .template-item .actions { display: flex; gap: 4px; }
+
+  /* 메인 */
+  .main { display: flex; flex-direction: column; gap: 20px; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: white;
+    padding: 6px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #718096;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .tab.active {
+    background: #03c75a;
+    color: white;
+  }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: flex; flex-direction: column; gap: 16px; }
+
+  /* 생성 결과 */
+  .result-box {
+    background: white;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    min-height: 300px;
+  }
+
+  .result-box .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .result-box h3 { font-size: 15px; font-weight: 700; }
+
+  #resultText {
+    font-size: 14px;
+    line-height: 1.9;
+    color: #2d3748;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .placeholder {
+    color: #a0aec0;
+    font-size: 14px;
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .placeholder .icon { font-size: 48px; margin-bottom: 12px; }
+
+  /* 로딩 */
+  .loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 60px 20px;
+    gap: 16px;
+    color: #718096;
+  }
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #03c75a;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* SEO */
+  .seo-score {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 10px;
+    margin-bottom: 12px;
+  }
+
+  .score-circle {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .score-good { background: #e6f7ef; color: #00a550; }
+  .score-mid { background: #fffbeb; color: #d97706; }
+  .score-bad { background: #fff5f5; color: #e53e3e; }
+
+  .seo-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f4f8;
+    font-size: 13px;
+  }
+  .seo-item:last-child { border-bottom: none; }
+  .seo-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* 토스트 */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: #1a202c;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    z-index: 9999;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* 글자수 */
+  .char-count {
+    text-align: right;
+    font-size: 11px;
+    color: #a0aec0;
+    margin-top: 4px;
+  }
+
+  /* 모달 */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 16px;
+    padding: 28px;
+    width: 480px;
+    max-width: 90vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .modal-footer { display: flex; gap: 8px; margin-top: 20px; justify-content: flex-end; }
+
+  /* 탭 콘텐츠 2열 레이아웃 */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .two-col .full { grid-column: 1 / -1; }
+
+  /* =====================
+     모바일 반응형
+  ===================== */
+  @media (max-width: 768px) {
+    /* 헤더 */
+    header {
+      padding: 12px 16px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    header h1 { font-size: 16px; }
+    .logo { font-size: 18px; }
+
+    /* API 바 */
+    .api-bar {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 10px;
+    }
+    .api-bar input { width: 100%; flex: 1 1 100%; }
+    .api-bar label { width: 100%; }
+    #apiStatus { width: 100%; }
+
+    /* 컨테이너 */
+    .container { padding: 14px 12px; }
+
+    /* 탭 */
+    .tabs {
+      padding: 4px;
+      gap: 3px;
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab {
+      font-size: 12px;
+      padding: 9px 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 카드 */
+    .card { padding: 16px 14px; }
+    .card h2 { font-size: 14px; }
+
+    /* 2열 → 1열 */
+    .two-col { grid-template-columns: 1fr; gap: 0; }
+
+    /* 폼 */
+    input[type="text"], input[type="password"], textarea, select {
+      font-size: 16px; /* iOS 자동 줌 방지 */
+    }
+    label { font-size: 13px; }
+    .form-group { margin-bottom: 12px; }
+
+    /* 버튼 */
+    .btn { font-size: 14px; padding: 12px 16px; }
+    .btn-sm { font-size: 12px; padding: 7px 12px; }
+
+    /* 결과 박스 */
+    .result-box { padding: 16px 14px; }
+    .result-header h3 { font-size: 14px; }
+    #searchResultText, #cpaResultText {
+      font-size: 14px;
+      line-height: 1.85;
+    }
+
+    /* 소주제 번호 */
+    .two-col [style*="width:20px"] { width: 18px !important; }
+
+    /* 토스트 */
+    .toast {
+      bottom: 16px;
+      right: 12px;
+      left: 12px;
+      text-align: center;
+      font-size: 13px;
+    }
+
+    /* 키워드 탭 링크 버튼 */
+    .keyword-tags { gap: 5px; }
+    .tag { font-size: 12px; padding: 5px 10px; }
+  }
+
+  @media (max-width: 400px) {
+    header h1 { font-size: 14px; }
+    .tab { font-size: 11px; padding: 8px 8px; }
+    .container { padding: 10px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo">📝</div>
+    <div>
+      <h1>네이버 블로그 포스팅 도우미</h1>
+      <span>AI가 도와주는 블로그 글쓰기</span>
+    </div>
+  </div>
+  <div class="api-bar">
+    <label>🔑 Groq API</label>
+    <input type="password" id="apiKey" placeholder="API 키 입력">
+    <button class="btn-save" onclick="saveApiKey()">저장</button>
+    <button class="btn-test" onclick="testApiKey()">테스트</button>
+    <span id="apiStatus"></span>
+  </div>
+</header>
+
+<div class="container">
+  <!-- 메인 영역 -->
+  <div class="main">
+
+    <!-- 탭 -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('search')">🔎 검색형 포스팅</button>
+      <button class="tab" onclick="switchTab('cpa')">💰 CPA 포스팅</button>
+      <button class="tab" onclick="switchTab('keywords')">💡 키워드 추천</button>
+    </div>
+
+    <!-- 검색형 포스팅 탭 -->
+    <div class="tab-content active" id="tab-search">
+      <div class="card">
+        <h2>🔎 검색형 포스팅 작성</h2>
+        <p style="font-size:13px; color:#718096; margin-bottom:20px">네이버 검색 상위노출에 최적화된 구조로 포스팅을 생성해요</p>
+
+        <div class="two-col">
+          <!-- 왼쪽 -->
+          <div>
+            <div class="form-group">
+              <label>제목</label>
+              <input type="text" id="s_title" placeholder="직접 입력해주세요">
+            </div>
+            <div class="form-group">
+              <label>소주제 <span style="font-weight:400; color:#a0aec0">— 간결한 단어로 (문장 ❌)</span></label>
+              <div style="display:flex; flex-direction:column; gap:6px">
+                <div style="display:flex; align-items:center; gap:8px"><span style="font-size:13px;font-weight:700;color:#03c75a;width:20px">1)</span><input type="text" id="s_sub1" placeholder="예: 위치/접근성"></div>
+                <div style="display:flex; align-items:center; gap:8px"><span style="font-size:13px;font-weight:700;color:#03c75a;width:20px">2)</span><input type="text" id="s_sub2" placeholder="예: 메뉴/가격"></div>
+                <div style="display:flex; align-items:center; gap:8px"><span style="font-size:13px;font-weight:700;color:#03c75a;width:20px">3)</span><input type="text" id="s_sub3" placeholder="예: 분위기/인테리어"></div>
+                <div style="display:flex; align-items:center; gap:8px"><span style="font-size:13px;font-weight:700;color:#03c75a;width:20px">4)</span><input type="text" id="s_sub4" placeholder="예: 주차/웨이팅"></div>
+                <div style="display:flex; align-items:center; gap:8px"><span style="font-size:13px;font-weight:700;color:#03c75a;width:20px">5)</span><input type="text" id="s_sub5" placeholder="예: 재방문 의사"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>후기에 담을 경험</label>
+              <textarea id="s_review_exp" rows="4" placeholder="예: 작년 겨울에 처음 갔을 때 웨이팅 2시간, 이번엔 평일 낮에 가서 바로 입장, 친구가 너무 좋아했음"></textarea>
+            </div>
+          </div>
+
+          <!-- 오른쪽 -->
+          <div>
+            <div class="form-group">
+              <label>핵심 키워드</label>
+              <input type="text" id="s_keyword" placeholder="예: 성수 카페, 오션뷰, 브런치">
+            </div>
+            <div class="form-group">
+              <label>글 작성의 목적</label>
+              <input type="text" id="s_purpose" placeholder="예: 해당 장소를 검색하는 사람에게 실제 방문 후기 전달">
+            </div>
+            <div class="form-group">
+              <label>검색자 특징</label>
+              <input type="text" id="s_searcher" placeholder="예: 방문 전 정보를 미리 찾는 20~40대 여성">
+            </div>
+            <div class="form-group">
+              <label>관련 링크 <span style="font-weight:400;color:#a0aec0">(선택)</span></label>
+              <input type="text" id="s_link" placeholder="예: https://map.naver.com/...">
+            </div>
+            <div class="form-group">
+              <label>참고할 관련 정보 <span style="font-weight:400;color:#a0aec0">(선택)</span></label>
+              <textarea id="s_info" rows="3" placeholder="예: 영업시간 11:00~21:00, 주차 무료, 반려동물 입장 가능"></textarea>
+            </div>
+            <div class="form-group">
+              <label>경험 <span style="font-weight:400;color:#a0aec0">(구체적일수록 좋아요)</span></label>
+              <textarea id="s_experience" rows="4" placeholder="예: 비 오는 날 우산 챙기지 않고 갔다가 입구에서 빌림, 창가 자리가 뷰가 제일 좋았고 직원이 먼저 안내해줌"></textarea>
+            </div>
+          </div>
+
+          <div class="full">
+            <button class="btn btn-primary" onclick="generateSearchPost()">🔎 검색형 포스팅 생성</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-box" id="searchResultBox" style="display:none">
+        <div class="result-header">
+          <h3>생성된 검색형 포스팅</h3>
+          <div style="display:flex; gap:8px">
+            <button class="btn btn-secondary btn-sm" onclick="copySearchResult()">📋 복사</button>
+            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('searchResultBox').style.display='none'">🗑️ 지우기</button>
+          </div>
+        </div>
+        <div id="searchResultText" style="font-size:14px; line-height:1.9; white-space:pre-wrap; word-break:break-word"></div>
+        <div class="char-count" id="searchCharCount"></div>
+      </div>
+
+      <!-- 예시 참고 -->
+      <div style="margin-top:12px">
+        <button onclick="toggleExample()" style="width:100%; padding:12px; background:white; border:1.5px dashed #cbd5e0; border-radius:12px; font-size:13px; font-weight:600; color:#718096; cursor:pointer; text-align:left; display:flex; align-items:center; justify-content:space-between; font-family:inherit">
+          <span>📋 작성 예시 참고하기 (후쿠오카 맛집 포스팅)</span>
+          <span id="exampleArrow">▼</span>
+        </button>
+        <div id="exampleBox" style="display:none; background:white; border:1.5px solid #e2e8f0; border-top:none; border-radius:0 0 12px 12px; padding:20px; font-size:13px; line-height:1.8">
+
+          <div style="background:#f0fff7; border-left:3px solid #03c75a; padding:10px 14px; border-radius:0 8px 8px 0; margin-bottom:16px; font-size:12px; color:#2d7a4a">
+            💡 아래 예시를 참고해서 입력란을 채워보세요. 제목은 네이버 검색 알고리즘에 맞게 직접 작성해야 해요.
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:14px">
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 제목 예시</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748">
+                후쿠오카 텐진 모츠나베 맛집 일본식 곱창전골 술집 야마나카 안주 추천
+              </div>
+              <div style="font-size:11px; color:#a0aec0; margin-top:4px">※ 제목은 네이버 검색 알고리즘에 맞게 직접 작성 필수 (AI가 자동 생성 불가)</div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 소주제 예시</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748; display:flex; flex-direction:column; gap:4px">
+                <div><span style="color:#03c75a; font-weight:700">1)</span> 위치</div>
+                <div><span style="color:#03c75a; font-weight:700">2)</span> 메뉴</div>
+                <div><span style="color:#03c75a; font-weight:700">3)</span> 맛 후기</div>
+                <div><span style="color:#03c75a; font-weight:700">4)</span> 예약방법</div>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 후기에 담을 경험</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748">
+                후쿠오카 중심가에 갔는데 텐진역 근처에 있었고, 근처에는 쇼핑몰이 많았지만 의외로 음식점이 잘 없었다. 예약도 미리해야만 해서 들어갔다가 거절당하기도 했다. 그래서 미리 예약을 해야한다는 생각이 들었다.
+              </div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 핵심 키워드</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748">
+                텐진 모츠나베 맛집
+              </div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 글 작성의 목적</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748">
+                후쿠오카 텐진에서 모츠나베 맛집을 찾는 여행객들이 내가 소개하는 식당에 갔으면 좋겠어.
+              </div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 검색자 특징</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748">여행객</div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 경험</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748">
+                현지인들이 자주 가는 식당은 담배를 피는 곳도 있어서, 비흡연자라면 사전에 이런 것도 미리 알아보면 좋다. 모츠나베는 가급적 식당에서 테이블 요리를 해서 먹을 수 있는 곳으로 가면 좋다. 한국식 전골과 다른 점은 일본 전통 조리법을 현장에서 보고 느끼기 위함인데, 테이블 요리를 해주면 그런 걸 느낄 수 있어서 일본 여행을 온 느낌을 제대로 받을 수 있다.
+              </div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 관련 링크</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748; display:flex; flex-direction:column; gap:4px">
+                <a href="https://maps.app.goo.gl/zJ1zRGbwcn1xUSM3A" target="_blank" style="color:#03c75a">구글 지도 링크</a>
+                <a href="https://tabelog.com/fukuoka/A4001/A400104/40004383" target="_blank" style="color:#03c75a">식신로드(타베로그) 링크</a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- CPA 포스팅 탭 -->
+    <div class="tab-content" id="tab-cpa">
+      <div class="card">
+        <h2>💰 CPA 블로그 포스팅</h2>
+        <p style="font-size:13px; color:#718096; margin-bottom:20px">판매 전환이 잘 되는 CTA 구조로 포스팅을 생성해요</p>
+
+        <div class="two-col">
+          <!-- 왼쪽 -->
+          <div>
+            <div class="form-group">
+              <label>제목</label>
+              <input type="text" id="c_title" placeholder="직접 입력해주세요">
+            </div>
+            <div class="form-group">
+              <label>소주제 <span style="font-weight:400;color:#a0aec0">— 간결한 단어로 (문장 ❌)</span></label>
+              <div style="display:flex; flex-direction:column; gap:6px">
+                <div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:700;color:#03c75a;width:20px">1)</span><input type="text" id="c_sub1" placeholder="예: 구매 전 고민"></div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:700;color:#03c75a;width:20px">2)</span><input type="text" id="c_sub2" placeholder="예: 제품 구성/스펙"></div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:700;color:#03c75a;width:20px">3)</span><input type="text" id="c_sub3" placeholder="예: 실사용 느낌"></div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:700;color:#03c75a;width:20px">4)</span><input type="text" id="c_sub4" placeholder="예: 가격/혜택"></div>
+                <div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:700;color:#03c75a;width:20px">5)</span><input type="text" id="c_sub5" placeholder="예: 이런 분께 추천"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>후기에 담을 경험</label>
+              <textarea id="c_review_exp" rows="4" placeholder="예: 예전엔 다른 제품 써서 피부 트러블이 심했는데, 이걸 쓰고 나서 2주 만에 진정됨"></textarea>
+            </div>
+            <div class="form-group">
+              <label>나의 실사용 후기 경험담</label>
+              <textarea id="c_myreview" rows="4" placeholder="예: 3개월 사용, 처음엔 반신반의했는데 한 달 후부터 달라짐, 주변 지인도 같이 구매함"></textarea>
+            </div>
+          </div>
+
+          <!-- 오른쪽 -->
+          <div>
+            <div class="form-group">
+              <label>판매 링크</label>
+              <input type="text" id="c_link" placeholder="예: https://link.coupang.com/...">
+            </div>
+            <div class="form-group">
+              <label>혜택</label>
+              <input type="text" id="c_benefit" placeholder="예: 첫 구매 쿠폰 20%, 무료배송, 사은품 증정">
+            </div>
+            <div class="form-group">
+              <label>해당 상품 장점</label>
+              <textarea id="c_pros" rows="3" placeholder="예: 자극 없는 성분, 용량 대비 가성비, 향이 좋음"></textarea>
+            </div>
+            <div class="form-group">
+              <label>쓰지 않으면 생기는 문제점</label>
+              <textarea id="c_cons" rows="3" placeholder="예: 계속 트러블 반복, 비싼 피부과 비용, 시간 낭비"></textarea>
+            </div>
+            <div class="form-group">
+              <label>참고할 관련 정보</label>
+              <textarea id="c_info" rows="2" placeholder="예: 성분표, 용량 150ml, 피부 타입별 사용법 등"></textarea>
+            </div>
+            <div class="form-group">
+              <label>상품페이지 내용 <span style="font-weight:400;color:#a0aec0">(메모장 복붙)</span></label>
+              <textarea id="c_pagecopy" rows="4" placeholder="상품 페이지 내용을 복사해서 그대로 붙여넣으세요"></textarea>
+            </div>
+          </div>
+
+          <div class="full">
+            <button class="btn btn-primary" onclick="generateCpaPost()">💰 CPA 포스팅 생성</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-box" id="cpaResultBox" style="display:none">
+        <div class="result-header">
+          <h3>생성된 CPA 포스팅</h3>
+          <div style="display:flex; gap:8px">
+            <button class="btn btn-secondary btn-sm" onclick="copyCpaResult()">📋 복사</button>
+            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('cpaResultBox').style.display='none'">🗑️ 지우기</button>
+          </div>
+        </div>
+        <div id="cpaResultText" style="font-size:14px; line-height:1.9; white-space:pre-wrap; word-break:break-word"></div>
+        <div class="char-count" id="cpaCharCount"></div>
+      </div>
+
+      <!-- CPA 예시 참고 -->
+      <div style="margin-top:12px">
+        <button onclick="toggleCpaExample()" style="width:100%; padding:12px; background:white; border:1.5px dashed #cbd5e0; border-radius:12px; font-size:13px; font-weight:600; color:#718096; cursor:pointer; text-align:left; display:flex; align-items:center; justify-content:space-between; font-family:inherit">
+          <span>📋 작성 예시 참고하기 (후쿠오카 돈키호테 쿠폰 포스팅)</span>
+          <span id="cpaExampleArrow">▼</span>
+        </button>
+        <div id="cpaExampleBox" style="display:none; background:white; border:1.5px solid #e2e8f0; border-top:none; border-radius:0 0 12px 12px; padding:20px; font-size:13px; line-height:1.8">
+
+          <div style="background:#f0fff7; border-left:3px solid #03c75a; padding:10px 14px; border-radius:0 8px 8px 0; margin-bottom:16px; font-size:12px; color:#2d7a4a">
+            💡 아래 예시를 참고해서 입력란을 채워보세요. 제목은 네이버 검색 알고리즘에 맞게 직접 작성해야 해요.
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:14px">
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 제목 예시</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748">
+                후쿠오카 돈키호테 할인 쿠폰 공유 - 쇼핑리스트 텐진 추천템
+              </div>
+              <div style="font-size:11px; color:#a0aec0; margin-top:4px">※ 제목은 네이버 검색 알고리즘에 맞게 직접 작성 필수</div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 소주제 예시</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748; display:flex; flex-direction:column; gap:4px">
+                <div><span style="color:#03c75a; font-weight:700">1)</span> 음식류</div>
+                <div><span style="color:#03c75a; font-weight:700">2)</span> 충전기</div>
+                <div><span style="color:#03c75a; font-weight:700">3)</span> 산리오</div>
+                <div><span style="color:#03c75a; font-weight:700">4)</span> 기타 아이디어 상품</div>
+                <div><span style="color:#03c75a; font-weight:700">5)</span> 쿠폰 사용법</div>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 후기에 담을 경험</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748">
+                돈키호테에 갔더니 쿠폰을 현장에서 다들 쓰고 있었는데 미리 가져가지 않아서 낭패였다. 요새는 QR 쿠폰을 캡쳐한 건 받고 있지 않아 사이트 링크에서 바로 들어가서 보여줘야만 했다. 미리 준비하면 편하다.
+              </div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 판매 링크</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px;">
+                <a href="https://myrealt.rip/OVSx88" target="_blank" style="color:#03c75a">https://myrealt.rip/OVSx88</a>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 상품 장점</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748">
+                최대 17%까지 구매금액에 따른 할인이 되고, 면세로 택스프리까지 받을 수 있어서 국내보다 상당히 합리적인 가격에 기념품 구매 가능
+              </div>
+            </div>
+
+            <div>
+              <div style="font-weight:700; color:#03c75a; margin-bottom:4px">📌 쓰지 않으면 생기는 문제점</div>
+              <div style="background:#f8fafc; border-radius:8px; padding:10px 12px; color:#2d3748">
+                할인을 받지 못함
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 키워드 탭 -->
+    <div class="tab-content" id="tab-keywords">
+      <div class="card">
+        <h2>💡 네이버 키워드 추천</h2>
+        <p style="font-size:13px; color:#718096; margin-bottom:12px">AI 추천 키워드는 참고용이에요. 실제 검색량은 아래에서 확인하세요 👇</p>
+        <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap">
+          <a href="https://datalab.naver.com/keyword/trendSearch.naver" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration:none">📊 네이버 데이터랩</a>
+          <a href="https://whereispost.com/keyword" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration:none">🔍 키워드 마스터</a>
+        </div>
+
+        <div class="form-group">
+          <label>키워드 검색 주제</label>
+          <div style="display:flex; gap:8px">
+            <input type="text" id="kwTopic" placeholder="예: 제주도 여행">
+            <button class="btn btn-primary" style="width:auto; white-space:nowrap" onclick="getKeywords()">추천받기</button>
+          </div>
+        </div>
+
+        <div id="keywordResult">
+          <div class="placeholder" style="padding:40px 20px">
+            <div class="icon">🔍</div>
+            <div>주제를 입력하고 키워드를 추천받으세요</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 템플릿 저장 모달 -->
+<div class="modal-overlay" id="saveTemplateModal">
+  <div class="modal">
+    <h3>📋 템플릿 저장</h3>
+    <div class="form-group">
+      <label>템플릿 이름</label>
+      <input type="text" id="templateName" placeholder="예: 여행 후기 기본형">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('saveTemplateModal')">취소</button>
+      <button class="btn btn-primary" style="width:auto" onclick="saveTemplate()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<script>
+// 네이버 블로그 작성 가이드라인 (공통 적용)
+const BLOG_GUIDELINE = `
+[네이버 블로그 작성 가이드라인]
+
+1. 독자의 상황을 명확히 설정: 시간 부족 직장인, 아이와 함께 가는 가족, 뚜벅이 여행자, 첫 방문자, 예산을 아끼고 싶은 사람 등 독자를 구체적으로 설정해서 작성.
+
+2. 구체적인 동선/가격/소요시간/거리/이동방법 포함: 도보 7분, 택시비 약 8,000원, 입장료 15,000원, 총 소요시간 2시간 등 수치를 최대한 포함.
+
+3. 단순 추천이 아닌 실제 과정이 느껴지게: 당일 코스, 1박 2일 일정, 7일간 사용 후기 등 실제 과정을 구체적으로 작성.
+
+4. 장점만 쓰지 말고 장단점/아쉬웠던 점/실패 사례 함께 작성: 오전 방문은 좋았지만 오후엔 웨이팅이 길었음 / 주차는 편했지만 내부가 좁았음 등.
+
+5. 가능한 한 구체적인 수치 포함: 거리, 시간, 가격, 대기시간, 운영시간, 주차비, 이동 비용 등.
+
+6. 신뢰도 높이기: 전문가, 공식 안내, 현장 직원 조언을 자연스럽게 인용. 단, 제공되지 않은 정보는 "[공식 안내 확인 필요]", "[전문가 조언 삽입 가능]"처럼 표시.
+
+7. 직접 체험한 사람의 글처럼: 실제 경험 정보가 없으면 "[직접 경험 내용 삽입]", "[방문 당시 느낀 점 추가]"처럼 표시.
+
+8. 상황별 추천 반드시 포함: 아이랑 가는 경우 추천 / 뚜벅이는 비추천 / 시간이 부족한 사람은 이 코스만 추천 등.
+
+9. 글쓴이의 생활 환경/조건 드러내기: 차 없이 이동함, 아이와 동행함, 예산을 아끼고 싶었음 등.
+
+10. 장기간 사용 후기나 비교 관점 포함: 작년 방문과 올해 방문 비교, A코스와 B코스 비교, 여러 업체 비교 후 선택한 이유 등.
+
+11. 마지막에 상황별 결론 제시: "처음 가는 분은 A코스 추천", "시간 없으면 B만 가도 충분"처럼 독자가 바로 판단할 수 있게 정리.
+
+12. 표/리스트/짧은 소제목으로 구조화: 소제목은 간결한 단어 형태로 (위치, 가격, 동선, 장점, 단점, 추천대상 등).
+
+13. 본문 초반 또는 후반에 핵심 정보 요약본 반드시 포함: 위치/가격/소요시간/추천대상/비추천대상/주의사항/예약 여부 정리.
+
+[주의사항]
+- 사용자가 제공하지 않은 가격, 운영시간, 전문가 발언, 공식 정보는 임의로 지어내지 말 것.
+- 필요한 정보가 없으면 "[확인 필요]", "[경험 추가]", "[가격 확인 필요]"처럼 표시.
+- 과장된 표현, AI 느낌 나는 문장, 뻔한 홍보 문구 금지.
+- 네이버 블로그 독자는 마지막 의사결정을 위해 글을 보므로 실제 방문/구매 전 궁금한 정보를 최대한 해결해 줄 것.
+`;
+
+// 상태
+let generatedText = '';
+let templates = JSON.parse(localStorage.getItem('blog_templates') || '[]');
+
+// 초기화
+window.onload = () => {
+  const savedKey = localStorage.getItem('gemini_api_key');
+  if (savedKey) {
+    document.getElementById('apiKey').value = savedKey;
+    document.getElementById('apiStatus').innerHTML = `✅ 저장됨 (끝자리: ...${savedKey.slice(-6)})`;
+  }
+};
+
+// API 키
+function toggleApiKey() {
+  const input = document.getElementById('apiKey');
+  const btn = input.nextElementSibling;
+  if (input.type === 'password') { input.type = 'text'; btn.textContent = '숨기기'; }
+  else { input.type = 'password'; btn.textContent = '보기'; }
+}
+
+function saveApiKey() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) { showToast('API 키를 입력해주세요'); return; }
+  localStorage.setItem('gemini_api_key', key);
+  document.getElementById('apiStatus').innerHTML = `✅ 저장됨 (끝자리: ...${key.slice(-6)})`;
+  showToast('API 키가 저장되었습니다 ✓');
+}
+
+async function testApiKey() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) { showToast('API 키를 먼저 입력해주세요'); return; }
+  const statusEl = document.getElementById('apiStatus');
+  statusEl.innerHTML = '⏳ 연결 테스트 중...';
+  statusEl.style.color = '#718096';
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${key}`
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [{ role: 'user', content: '안녕' }],
+        max_tokens: 10
+      })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      statusEl.innerHTML = '✅ 연결 성공! API 키가 정상입니다';
+      statusEl.style.color = '#00a550';
+      localStorage.setItem('gemini_api_key', key);
+    } else {
+      const msg = data.error?.message || '알 수 없는 오류';
+      statusEl.innerHTML = `❌ 실패: ${msg}`;
+      statusEl.style.color = '#e53e3e';
+    }
+  } catch(e) {
+    statusEl.innerHTML = '❌ 네트워크 오류';
+    statusEl.style.color = '#e53e3e';
+  }
+}
+
+function getApiKey() {
+  return document.getElementById('apiKey').value.trim() || localStorage.getItem('gemini_api_key') || '';
+}
+
+// Groq API 호출
+async function callGemini(prompt) {
+  const apiKey = getApiKey();
+  if (!apiKey) throw new Error('API 키를 입력해주세요');
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [
+        {
+          role: 'system',
+          content: `당신은 한국어 네이버 블로그 전문 작가입니다.
+반드시 지켜야 할 절대 규칙:
+1. 모든 출력은 순수한 한국어로만 작성합니다.
+2. 한자(漢字), 일본어, 러시아어, 영어, 기타 외국 문자를 절대 사용하지 않습니다.
+3. 외래어나 고유명사도 한글로 표기합니다 (예: coffee → 커피, cafe → 카페).
+4. 위 규칙을 어기는 것은 치명적인 오류입니다. 반드시 한국어로만 쓰세요.
+
+【말투 스타일 - 반드시 지킬 것】
+문장 종결 어미는 아래 4가지를 자연스럽게 섞어서 사용합니다:
+- ~요 / ~더라고요
+- ~거든요 / ~잖아요
+- ~같아요 / ~같더라고요
+- ~추천드려요 / ~보시면 좋겠어요
+딱딱한 문어체나 ~습니다 체는 절대 사용하지 않습니다.
+
+【글 형식 - 반드시 지킬 것】
+- 전체 글자수: 2,000자~3,500자 내외
+- 문단 수: 10~18개 내외
+- 문단 길이: 1~3문장의 짧은 단문으로 끊어서 작성 (모바일에서 읽기 편하게)
+- 긴 설명을 한 문단에 몰아넣지 말고 짧게 끊어서 여러 문단으로 쌓아올리기
+- 정보형 글도 딱딱하게 나열하지 않고, 내 경험담과 감상을 중심으로 자연스럽게 전개
+- 독자가 스크롤을 내리며 편하게 읽을 수 있는 리듬감 있는 구성
+
+【사람 냄새 나는 글쓰기 - 핵심】
+- AI가 쓴 것 같은 매끄럽고 완벽한 문장 금지. 실제 사람이 쓴 것처럼 자연스럽게
+- 구체적인 경험과 상황을 묘사 (예: "줄이 30분 넘게 이어져 있어서 포기할까 했는데", "첫 입에 생각보다 달지 않아서 놀랐어요")
+- 감정 표현을 솔직하게 (기대, 실망, 놀람, 만족 등 구체적으로)
+- 주변 사람 반응이나 대화 등 사례 포함 (예: "같이 간 친구가 여기 또 오자고 했을 정도예요")
+- 완벽한 정보 나열보다 나만의 시각과 솔직한 후기 중심
+- 읽는 사람이 "나도 이런 적 있어!"라고 공감할 수 있는 표현 사용`
+        },
+        { role: 'user', content: prompt }
+      ],
+      temperature: 0.7,
+      max_tokens: 4096
+    })
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || 'API 오류가 발생했습니다');
+  }
+
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || '';
+}
+
+// 키워드로 제목 후보 생성
+async function generateTitleCandidates() {
+  const keywords = document.getElementById('titleKeywords').value.trim();
+  const elements = document.getElementById('titleElements').value.trim();
+  const purpose = document.getElementById('titlePurpose').value;
+
+  if (!keywords) { showToast('핵심 키워드를 입력해주세요'); return; }
+
+  const resultEl = document.getElementById('titleCandidateResult');
+  resultEl.innerHTML = `<div class="loading"><div class="spinner"></div><div>제목 후보 생성 중...</div></div>`;
+
+  const prompt = `당신은 네이버 블로그 SEO 전문가입니다.
+아래 키워드와 요소를 조합해 네이버 검색 알고리즘에 최적화된 블로그 제목 후보를 만들어주세요.
+
+핵심 키워드: ${keywords}
+포함 요소: ${elements || '없음'}
+글 목적: ${purpose}
+
+네이버 제목 최적화 원칙:
+- 메인키워드는 제목 앞쪽에 배치 (네이버 알고리즘이 앞 단어에 가중치 부여)
+- 메인키워드 + 세부키워드 조합으로 검색자 의도 반영
+- 숫자/구체적 정보 포함 시 클릭률 상승 (예: 3곳, 5가지, 2만원대)
+- 제목 길이는 25~35자 사이가 최적
+- 검색노출형: 키워드 중심, 정보 명확하게
+- 홈피드형: 궁금증/감성 유발, 클릭하고 싶게 (예: "이런 곳이 있었어?", "저만 몰랐나요")
+- 반대 의미 키워드 충돌 금지, 주제 방향성 통일
+- 순수 한국어만 사용
+
+아래 JSON 형식으로만 응답 (다른 텍스트 없이):
+{
+  "search": ["검색노출형 제목1", "검색노출형 제목2", "검색노출형 제목3", "검색노출형 제목4"],
+  "feed": ["홈피드형 제목1", "홈피드형 제목2", "홈피드형 제목3"],
+  "tips": "이 키워드 조합으로 제목 만들 때 핵심 포인트 2~3가지"
+}`;
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getApiKey()}` },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: '네이버 블로그 SEO 전문가입니다. 반드시 순수 한국어로만 답하고, 요청한 JSON 형식만 반환하세요.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.8, max_tokens: 1024
+      })
+    });
+    const data = await res.json();
+    const text = data.choices?.[0]?.message?.content || '';
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('결과를 분석할 수 없습니다');
+    const result = JSON.parse(jsonMatch[0]);
+
+    const showSearch = purpose !== '홈피드';
+    const showFeed = purpose !== '검색노출';
+
+    resultEl.innerHTML = `
+      <div style="display:flex; flex-direction:column; gap:12px">
+        ${showSearch ? `
+        <div>
+          <div style="font-size:13px; font-weight:700; color:#4a5568; margin-bottom:8px">🔍 검색 상위노출형</div>
+          ${result.search.map(t => `
+            <div onclick="applyTitleToTopic('${t.replace(/'/g,"\\'")}', '${t.replace(/'/g,"\\'")}', 'titleCandidateResult')"
+              style="padding:10px 12px; margin-bottom:6px; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:8px; cursor:pointer; font-size:14px; line-height:1.5; transition:all 0.15s"
+              onmouseover="this.style.borderColor='#03c75a'; this.style.background='#f0fff7'"
+              onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc'">
+              ${t}
+            </div>`).join('')}
+        </div>` : ''}
+        ${showFeed ? `
+        <div>
+          <div style="font-size:13px; font-weight:700; color:#4a5568; margin-bottom:8px">📣 홈피드 클릭유발형</div>
+          ${result.feed.map(t => `
+            <div onclick="applyTitleToTopic('${t.replace(/'/g,"\\'")}', '${t.replace(/'/g,"\\'")}', 'titleCandidateResult')"
+              style="padding:10px 12px; margin-bottom:6px; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:8px; cursor:pointer; font-size:14px; line-height:1.5; transition:all 0.15s"
+              onmouseover="this.style.borderColor='#03c75a'; this.style.background='#f0fff7'"
+              onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc'">
+              ${t}
+            </div>`).join('')}
+        </div>` : ''}
+        <div style="padding:12px; background:#f0fff7; border:1px solid #b2dfcc; border-radius:8px; font-size:13px; line-height:1.7; color:#2d7a4a">
+          💡 ${result.tips}
+        </div>
+        <div style="font-size:11px; color:#a0aec0">제목을 클릭하면 글 생성 탭 입력란에 바로 적용돼요</div>
+      </div>
+    `;
+  } catch(e) {
+    resultEl.innerHTML = `<div class="placeholder"><div class="icon">⚠️</div><div>${e.message}</div></div>`;
+  }
+}
+
+// 검색형 포스팅 생성
+async function generateSearchPost() {
+  const title = document.getElementById('s_title').value.trim();
+  if (!title) { showToast('제목을 입력해주세요'); return; }
+
+  const subs = [1,2,3,4,5].map(i => document.getElementById(`s_sub${i}`).value.trim()).filter(Boolean);
+  if (subs.length < 2) { showToast('소주제를 2개 이상 입력해주세요'); return; }
+
+  const reviewExp  = document.getElementById('s_review_exp').value.trim();
+  const keyword    = document.getElementById('s_keyword').value.trim();
+  const purpose    = document.getElementById('s_purpose').value.trim();
+  const searcher   = document.getElementById('s_searcher').value.trim();
+  const link       = document.getElementById('s_link').value.trim();
+  const info       = document.getElementById('s_info').value.trim();
+  const experience = document.getElementById('s_experience').value.trim();
+
+  const btn = document.querySelector('#tab-search .btn-primary');
+  btn.disabled = true;
+  btn.textContent = '⏳ 생성 중...';
+
+  const subsText = subs.map((s,i) => `${i+1}) ${s}`).join('\n');
+
+  const prompt = `아래 정보를 바탕으로 네이버 검색 최적화 블로그 포스팅을 작성해주세요.
+
+제목: ${title}
+핵심키워드: ${keyword || '없음'}
+글 목적: ${purpose || '없음'}
+검색자 특징: ${searcher || '없음'}
+참고 정보: ${info || '없음'}
+관련 링크: ${link || '없음'}
+경험: ${experience || '없음'}
+
+【글 구조 - 반드시 아래 순서대로】
+
+1. 서론 (2~3문단)
+"제가 이번에", "처음엔", "요즘" 같은 개인적 계기로 시작. 독자 몰입 유도.
+
+2. 소주제별 본론
+아래 소주제를 순서대로 사용. 소주제명은 내가 입력한 단어 그대로만 사용하고 절대 문장으로 바꾸지 마세요:
+${subsText}
+
+각 소주제 규칙:
+- 소주제 제목(##)은 입력된 단어 그대로 사용 (예: ## 위치/접근성)
+- 각 소주제 아래 2개의 문단으로 구성 (문단당 2~4문장)
+- 첫 번째 문단: 객관적 정보나 상황 설명
+- 두 번째 문단: 나의 경험/감상/느낀점
+
+3. 후기 (3~4문단)
+${reviewExp ? `후기 소재: ${reviewExp}` : ''}
+- 반드시 "~했었던", "~였던", "그때는" 같은 과거 시제로 생생한 경험담 구성
+- 단순 기분/특징 나열 금지, 과거와 현재 비교, 구체적 사례와 느낀점 강조
+- 주변인 반응, 대화, 돌발 상황 등 사람 냄새 나는 에피소드 포함
+
+4. 결론 (2문단)
+"추천드려요", "이런 분들은 꼭 보세요", "체크해보셔도 좋겠더라고요"로 권유형 마무리.
+별점 금지, 추천 대상과 개인 만족도 자연스럽게.
+
+【문체/형식 규칙】
+- ~요/~더라고요/~거든요/~잖아요/~같아요/~추천드려요 말투로 일관
+- 짧은 단문 문단 (1~3문장) 여러 개 쌓기, 모바일 가독성 우선
+- 순수 한국어만 사용, 한자/영어/외래어 금지
+- 전체 2,000~3,500자 내외
+- 마크다운 형식으로 작성`;
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getApiKey()}` },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: `당신은 한국어 네이버 블로그 전문 작가입니다. 반드시 순수 한국어로만 작성하고, 한자·영어·외래어를 절대 사용하지 마세요. ~습니다 체 금지. ~요/~더라고요/~거든요 말투를 사용하세요.\n${BLOG_GUIDELINE}` },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.75,
+        max_tokens: 4096
+      })
+    });
+    const data = await res.json();
+    let text = data.choices?.[0]?.message?.content || '';
+    if (!res.ok) throw new Error(data.error?.message || 'API 오류');
+
+    const foreignPattern = /[一-鿿㐀-䶿぀-ゟ゠-ヿЀ-ӿ؀-ۿ]/g;
+    text = text.replace(foreignPattern, '');
+
+    document.getElementById('searchResultText').textContent = text;
+    document.getElementById('searchCharCount').textContent = `총 ${text.length.toLocaleString()}자`;
+    document.getElementById('searchResultBox').style.display = 'block';
+    document.getElementById('searchResultBox').scrollIntoView({ behavior: 'smooth' });
+    showToast('검색형 포스팅이 생성됐어요 ✓');
+  } catch(e) {
+    showToast('생성 실패: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔎 검색형 포스팅 생성';
+  }
+}
+
+// CPA 포스팅 생성
+async function generateCpaPost() {
+  const title = document.getElementById('c_title').value.trim();
+  if (!title) { showToast('제목을 입력해주세요'); return; }
+
+  const subs = [1,2,3,4,5].map(i => document.getElementById(`c_sub${i}`).value.trim()).filter(Boolean);
+  if (subs.length < 2) { showToast('소주제를 2개 이상 입력해주세요'); return; }
+
+  const reviewExp = document.getElementById('c_review_exp').value.trim();
+  const link      = document.getElementById('c_link').value.trim();
+  const myreview  = document.getElementById('c_myreview').value.trim();
+  const benefit   = document.getElementById('c_benefit').value.trim();
+  const pros      = document.getElementById('c_pros').value.trim();
+  const cons      = document.getElementById('c_cons').value.trim();
+  const info      = document.getElementById('c_info').value.trim();
+  const pagecopy  = document.getElementById('c_pagecopy').value.trim();
+
+  const btn = document.querySelector('#tab-cpa .btn-primary');
+  btn.disabled = true;
+  btn.textContent = '⏳ 생성 중...';
+
+  const subsText = subs.map((s,i) => `${i+1}) ${s}`).join('\n');
+
+  const prompt = `아래 정보를 바탕으로 판매 전환율이 높은 CPA 블로그 포스팅을 작성해주세요.
+
+제목: ${title}
+판매 링크: ${link || '없음'}
+실사용 후기 경험담: ${myreview || '없음'}
+혜택: ${benefit || '없음'}
+상품 장점: ${pros || '없음'}
+쓰지 않으면 생기는 문제점: ${cons || '없음'}
+참고 정보: ${info || '없음'}
+상품 페이지 내용: ${pagecopy || '없음'}
+
+【글 구조 - 반드시 아래 순서대로】
+
+1. 서론 (2~3문단) — 공감 유도 + 문제 제기
+독자가 "나도 이 문제 있어!"라고 느끼게 상품을 쓰지 않을 때 생기는 문제나 불편함을 먼저 공감형으로 제시.
+"저도 예전에는~", "처음엔 저도 몰랐는데~" 같은 개인적 계기로 자연스럽게 시작.
+
+2. 소주제별 본론 — 정보 + 신뢰 구축
+아래 소주제 순서대로 작성. 소주제명은 입력된 단어 그대로만 사용 (문장 변환 금지):
+${subsText}
+
+각 소주제 규칙:
+- 소주제 제목(##)은 입력된 단어 그대로 (예: ## 가격/혜택)
+- 각 소주제 아래 2~3개 문단으로 구성
+- 상품 장점과 실사용 경험을 자연스럽게 녹이기
+- 딱딱한 스펙 나열 금지 — 경험담 형식으로
+
+3. 후기 (3~4문단) — 전환 핵심 구간
+${reviewExp ? `후기 소재: ${reviewExp}` : ''}
+- "~했었던", "~였던", "그때는" 과거 시제로 생생하게 구성
+- 상품 쓰기 전 vs 후 비교를 명확하게
+- 주변 반응, 재구매 의사, 구체적 변화 수치 포함
+- "이 부분이 진짜 결정적이었어요" 같은 확신 표현 활용
+
+4. CTA 마무리 (2~3문단) — 구매 유도
+- 혜택(${benefit || '현재 혜택'})을 자연스럽게 언급
+- "지금 이 시기에 보시는 분들은 놓치지 마세요" 같은 시급성 부여
+- 추천 대상을 명확히 ("이런 분들께 특히 추천드려요")
+- ${link ? `판매 링크(${link})를 "아래 링크에서 확인해보세요" 형식으로 자연스럽게 삽입` : '구매처 확인 안내 문구 삽입'}
+- 별점 금지, 과장 광고 표현 금지 — 솔직한 후기 형식 유지
+
+【문체/형식 규칙】
+- ~요/~더라고요/~거든요/~잖아요/~같아요/~추천드려요 말투
+- 짧은 단문 문단 여러 개 쌓기 (모바일 가독성 우선)
+- 순수 한국어만 (한자·영어·외래어 절대 금지)
+- 전체 2,000~3,500자 내외
+- 마크다운 형식으로 작성`;
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getApiKey()}` },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: `당신은 한국어 CPA 블로그 전문 작가입니다. 판매 전환율이 높은 자연스러운 후기형 글을 씁니다. 반드시 순수 한국어로만 작성하고, 한자·영어·외래어를 절대 사용하지 마세요. ~습니다 체 금지. ~요/~더라고요/~거든요 말투를 사용하세요.\n${BLOG_GUIDELINE}` },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.75,
+        max_tokens: 4096
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'API 오류');
+    let text = data.choices?.[0]?.message?.content || '';
+    text = text.replace(/[一-鿿㐀-䶿぀-ゟ゠-ヿЀ-ӿ؀-ۿ]/g, '');
+
+    document.getElementById('cpaResultText').textContent = text;
+    document.getElementById('cpaCharCount').textContent = `총 ${text.length.toLocaleString()}자`;
+    document.getElementById('cpaResultBox').style.display = 'block';
+    document.getElementById('cpaResultBox').scrollIntoView({ behavior: 'smooth' });
+    showToast('CPA 포스팅이 생성됐어요 ✓');
+  } catch(e) {
+    showToast('생성 실패: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '💰 CPA 포스팅 생성';
+  }
+}
+
+function copyCpaResult() {
+  const text = document.getElementById('cpaResultText').textContent;
+  if (!text) { showToast('복사할 내용이 없습니다'); return; }
+  navigator.clipboard.writeText(text).then(() => showToast('클립보드에 복사됐어요 ✓'));
+}
+
+function copySearchResult() {
+  const text = document.getElementById('searchResultText').textContent;
+  if (!text) { showToast('복사할 내용이 없습니다'); return; }
+  navigator.clipboard.writeText(text).then(() => showToast('클립보드에 복사됐어요 ✓'));
+}
+
+function applyTitleToTopic(title) {
+  document.getElementById('topic').value = title;
+  switchTabByName('write');
+  showToast('제목이 적용됐어요 ✓ 글 생성 탭으로 이동했어요');
+}
+
+function switchTabByName(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  document.querySelectorAll('.tab')[['search','cpa','keywords'].indexOf(name)].classList.add('active');
+}
+
+// 제목 최적화
+async function optimizeTitle() {
+  const topic = document.getElementById('topic').value.trim();
+  if (!topic) { showToast('주제/제목을 먼저 입력해주세요'); return; }
+
+  const btn = document.getElementById('optimizeTitleBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 분석 중...';
+
+  const category = document.getElementById('category').value;
+
+  const prompt = `당신은 네이버 블로그 SEO 전문가입니다.
+아래 원본 제목을 네이버 검색 상위노출에 최적화된 제목으로 바꿔주세요.
+
+원본 제목: "${topic}"
+카테고리: ${category}
+
+네이버 블로그 제목 최적화 원칙:
+1. 메인키워드 + 세부키워드 조합으로 구성 (검색자의 의도에 맞게)
+2. 검색량이 있는 대중적인 단어 사용 (너무 디테일한 단어는 본문에)
+3. 반대되는 의미의 세부키워드 충돌 금지
+4. 제목에 숫자/구체적 정보 포함 시 클릭률 상승 (예: 3박4일, 5가지, 2만원대)
+5. 검색형 제목: 키워드 중심, 정보 전달 명확하게
+6. 홈피드형 제목: 궁금증/감성 유발, 클릭하고 싶게
+7. 순수 한국어만 사용
+
+아래 JSON 형식으로만 응답하세요 (다른 텍스트 없이):
+{
+  "search": ["검색형 제목 후보1", "검색형 제목 후보2", "검색형 제목 후보3"],
+  "feed": ["홈피드형 제목 후보1", "홈피드형 제목 후보2"],
+  "reason": "제목을 이렇게 바꾼 핵심 이유를 2문장으로"
+}`;
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getApiKey()}` },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [
+          { role: 'system', content: '당신은 네이버 블로그 SEO 전문가입니다. 반드시 순수한 한국어로만 답변하고, 요청한 JSON 형식만 반환하세요.' },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.7,
+        max_tokens: 1024
+      })
+    });
+    const data = await res.json();
+    const text = data.choices?.[0]?.message?.content || '';
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('결과를 분석할 수 없습니다');
+    const result = JSON.parse(jsonMatch[0]);
+
+    const box = document.getElementById('titleSuggestions');
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; padding:14px; font-size:13px">
+        <div style="font-weight:700; color:#4a5568; margin-bottom:8px">🔍 검색 상위노출형</div>
+        ${result.search.map(t => `
+          <div onclick="selectTitle('${t.replace(/'/g, "\\'")}') " style="padding:8px 10px; margin-bottom:5px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; cursor:pointer; transition:all 0.15s"
+            onmouseover="this.style.borderColor='#03c75a'; this.style.background='#f0fff7'"
+            onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc'">
+            ${t}
+          </div>`).join('')}
+        <div style="font-weight:700; color:#4a5568; margin:10px 0 8px">📣 홈피드 클릭유발형</div>
+        ${result.feed.map(t => `
+          <div onclick="selectTitle('${t.replace(/'/g, "\\'")}') " style="padding:8px 10px; margin-bottom:5px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; cursor:pointer; transition:all 0.15s"
+            onmouseover="this.style.borderColor='#03c75a'; this.style.background='#f0fff7'"
+            onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc'">
+            ${t}
+          </div>`).join('')}
+        <div style="margin-top:10px; padding:10px; background:#f0fff7; border-radius:7px; color:#2d7a4a; line-height:1.6">
+          💡 ${result.reason}
+        </div>
+        <div style="font-size:11px; color:#a0aec0; margin-top:6px">제목을 클릭하면 입력란에 적용됩니다</div>
+      </div>
+    `;
+  } catch(e) {
+    showToast('제목 최적화 실패: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '✨ 네이버 최적화 제목으로 바꾸기';
+  }
+}
+
+function selectTitle(title) {
+  document.getElementById('topic').value = title;
+  document.getElementById('titleSuggestions').style.display = 'none';
+  showToast('제목이 적용되었습니다 ✓');
+}
+
+// 글 생성
+async function generatePost() {
+  const topic = document.getElementById('topic').value.trim();
+  if (!topic) { showToast('주제를 입력해주세요'); return; }
+
+  const category = document.getElementById('category').value;
+  const tone = document.getElementById('tone').value;
+  const memo = document.getElementById('memo').value.trim();
+  const length = document.getElementById('length').value;
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.textContent = '생성 중...';
+
+  document.getElementById('resultArea').style.display = 'none';
+  document.getElementById('resultText').style.display = 'none';
+  document.getElementById('charCount').textContent = '';
+
+  const resultBox = document.getElementById('resultArea');
+  resultBox.style.display = 'block';
+  resultBox.innerHTML = `<div class="loading"><div class="spinner"></div><div>AI가 글을 작성하고 있어요...</div></div>`;
+
+  const prompt = `당신은 네이버 블로그 인플루언서입니다. 월 방문자 수십만 명을 보유한 인기 블로거의 글쓰기 방식으로 포스팅을 작성해주세요.
+
+주제: ${topic}
+카테고리: ${category}
+톤앤매너: ${tone} 문체로 작성
+글 길이: ${length}
+${memo ? `포함할 내용: ${memo}` : ''}
+
+【글 구조 - 서론/본론/결론】
+
+서론 (2~3문단):
+- "제가 이번에", "처음엔", "요즘", "어제 방송 보면서"처럼 개인적인 상황이나 계기를 먼저 제시
+- 독자가 "나도 이런 적 있어!"라고 느끼도록 몰입 유도
+- 핵심 정보는 아직 꺼내지 말고 궁금증만 살짝 남기기
+
+본론 (6~12문단):
+- 직접 사용감, 경험, 감정 변화를 구체적으로 묘사
+- 주변인 반응이나 대화 사례 포함 (예: "같이 간 친구가 ~라고 하더라고요")
+- 구체적인 상황 예시와 비교 포인트 중심으로 전개
+- 짧은 단문으로 끊어서 리듬감 있게 쌓아올리기
+
+결론 (2~3문단):
+- "추천드려요", "체크해보셔도 좋겠더라고요", "이런 분들은 꼭 보세요"처럼 권유형 마무리
+- 별점식 총평 금지 — 개인 만족도와 추천 대상을 자연스럽게 녹여서 마무리
+- 댓글/공감을 유도하는 따뜻한 한 마디로 끝내기
+
+【소주제(##) 작성 규칙 - 네이버 문단형 스니펫 최적화】
+- 소주제는 4개 이상 사용
+- 소주제는 짧고 간결하게 (예: "메뉴판", "분위기", "주차/웨이팅", "총평")
+- 소주제를 길게 늘이거나 같은 단어를 반복하는 것 금지
+- 각 소주제 아래 문단은 최소 3줄~10줄로 내용을 풍부하게 작성
+- 소주제 앞 이모지는 1개만, 전체 글 이모지 5개 이하로 절제
+
+【내용 작성 규칙】
+- 순수한 한국어로만 작성 (한자, 영어, 외래어 절대 금지)
+- 가격/비용은 반드시 "원" 단위로 구체적으로 표기 (예: 12,000원, 2만원)
+- 검색자의 의도에 맞는 정보를 중심으로 구성 (주제와 관련 없는 내용 삽입 금지)
+- 사진 설명 한 줄 반복 형식 금지 — 문단형으로 이야기처럼 자연스럽게
+- 불필요한 **볼드** 강조 최소화, 자연스러운 문장 흐름 유지
+- 주제 관련 메인키워드를 제목과 본문 첫 문단에 자연스럽게 포함
+- 마크다운 형식으로 작성`;
+
+  try {
+    let text = await callGemini(prompt);
+
+    // 한국어가 아닌 문자 감지 및 제거 (한글, 숫자, 일반 문장부호, 마크다운 기호 제외)
+    const foreignPattern = /[一-鿿㐀-䶿぀-ゟ゠-ヿЀ-ӿ؀-ۿ]/g;
+    const foreignMatches = text.match(foreignPattern);
+    if (foreignMatches) {
+      const uniqueForeign = [...new Set(foreignMatches)].join(' ');
+      text = text.replace(foreignPattern, '');
+      showToast(`⚠️ 외국 문자 감지 및 자동 제거됨: ${uniqueForeign.slice(0, 20)}`);
+    }
+
+    generatedText = text;
+
+    resultBox.style.display = 'none';
+    const resultText = document.getElementById('resultText');
+    resultText.style.display = 'block';
+    resultText.textContent = text;
+    document.getElementById('charCount').textContent = `총 ${text.length.toLocaleString()}자`;
+
+    analyzeSEO();
+    if (!foreignMatches) showToast('글이 생성되었습니다 ✓');
+  } catch (e) {
+    resultBox.innerHTML = `<div class="placeholder"><div class="icon">⚠️</div><div>${e.message}</div></div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '✨ AI 글 생성하기';
+  }
+}
+
+// SEO 분석
+function analyzeSEO() {
+  const text = generatedText || document.getElementById('resultText').textContent;
+  if (!text) { showToast('먼저 글을 생성해주세요'); return; }
+
+  const topic = document.getElementById('topic').value.trim();
+  const checks = [
+    { label: '제목 포함 여부', pass: text.includes('#'), tip: '제목(#)을 사용하세요' },
+    { label: '소제목 구조 사용', pass: (text.match(/##/g) || []).length >= 2, tip: '소제목(##)을 2개 이상 사용하세요' },
+    { label: '적절한 글 길이 (500자 이상)', pass: text.length >= 500, tip: '글이 너무 짧습니다' },
+    { label: '이모지 활용', pass: /[\u{1F300}-\u{1F9FF}]/u.test(text), tip: '이모지를 추가하면 가독성이 높아져요' },
+    { label: '주제 키워드 반복 사용', pass: topic && (text.match(new RegExp(topic.slice(0,3), 'g')) || []).length >= 3, tip: '핵심 키워드를 자연스럽게 반복하세요' },
+    { label: '질문/상호작용 문구', pass: /[?？]|어떠세요|어떠신가요|댓글|공감/.test(text), tip: '독자와 소통하는 문구를 넣어보세요' },
+    { label: '단락 구분', pass: text.split('\n\n').length >= 3, tip: '단락을 나눠서 읽기 편하게 만드세요' },
+  ];
+
+  const passed = checks.filter(c => c.pass).length;
+  const score = Math.round((passed / checks.length) * 100);
+
+  const circle = document.getElementById('scoreCircle');
+  circle.textContent = score;
+  circle.className = `score-circle ${score >= 80 ? 'score-good' : score >= 50 ? 'score-mid' : 'score-bad'}`;
+
+  document.getElementById('scoreLabel').textContent =
+    score >= 80 ? '네이버 SEO 최적화 우수!' : score >= 50 ? '보통 수준, 개선 가능해요' : 'SEO 최적화가 필요해요';
+  document.getElementById('scoreDesc').textContent = `${passed}/${checks.length}개 항목 통과`;
+
+  const itemsEl = document.getElementById('seoItems');
+  itemsEl.innerHTML = checks.map(c => `
+    <div class="seo-item">
+      <div class="seo-dot" style="background:${c.pass ? '#03c75a' : '#e53e3e'}"></div>
+      <div style="flex:1">${c.label}</div>
+      ${!c.pass ? `<div style="font-size:12px;color:#a0aec0">${c.tip}</div>` : '<div style="font-size:12px;color:#03c75a">✓</div>'}
+    </div>
+  `).join('');
+}
+
+// 키워드 추천
+async function getKeywords() {
+  const topic = document.getElementById('kwTopic').value.trim() || document.getElementById('topic').value.trim();
+  if (!topic) { showToast('주제를 입력해주세요'); return; }
+
+  const resultEl = document.getElementById('keywordResult');
+  resultEl.innerHTML = `<div class="loading"><div class="spinner"></div><div>키워드 분석 중...</div></div>`;
+
+  const prompt = `네이버 블로그 SEO 전문가로서, "${topic}" 주제로 블로그를 쓸 때 검색량이 높고 경쟁이 적당한 네이버 검색 키워드를 추천해주세요. 모든 키워드는 한국어로만 작성해주세요.
+
+다음 형식으로 JSON만 반환하세요 (다른 텍스트 없이):
+{
+  "main": ["메인키워드1", "메인키워드2", "메인키워드3"],
+  "long_tail": ["롱테일키워드1", "롱테일키워드2", "롱테일키워드3", "롱테일키워드4", "롱테일키워드5"],
+  "related": ["연관키워드1", "연관키워드2", "연관키워드3", "연관키워드4"],
+  "tips": "이 주제의 네이버 SEO 핵심 팁을 2-3문장으로"
+}`;
+
+  try {
+    const text = await callGemini(prompt);
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('키워드를 파싱할 수 없습니다');
+    const data = JSON.parse(jsonMatch[0]);
+
+    resultEl.innerHTML = `
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;color:#4a5568;margin-bottom:8px">🏆 메인 키워드</div>
+        <div class="keyword-tags">${data.main.map(k => `<span class="tag" onclick="insertKeyword('${k}')">${k}</span>`).join('')}</div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;color:#4a5568;margin-bottom:8px">🔑 롱테일 키워드</div>
+        <div class="keyword-tags">${data.long_tail.map(k => `<span class="tag" onclick="insertKeyword('${k}')">${k}</span>`).join('')}</div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;color:#4a5568;margin-bottom:8px">🔗 연관 키워드</div>
+        <div class="keyword-tags">${data.related.map(k => `<span class="tag" onclick="insertKeyword('${k}')">${k}</span>`).join('')}</div>
+      </div>
+      <div style="background:#f0fff7;border:1px solid #b2dfcc;border-radius:10px;padding:14px">
+        <div style="font-size:13px;font-weight:700;color:#00a550;margin-bottom:6px">💡 SEO 팁</div>
+        <div style="font-size:13px;line-height:1.7;color:#2d3748">${data.tips}</div>
+      </div>
+      <div style="font-size:12px;color:#a0aec0;margin-top:10px">키워드를 클릭하면 주제 입력란에 추가됩니다</div>
+    `;
+  } catch (e) {
+    resultEl.innerHTML = `<div class="placeholder"><div class="icon">⚠️</div><div>${e.message}</div></div>`;
+  }
+}
+
+function insertKeyword(kw) {
+  const topicInput = document.getElementById('topic');
+  const current = topicInput.value.trim();
+  topicInput.value = current ? `${current} ${kw}` : kw;
+  showToast(`"${kw}" 추가됨`);
+}
+
+// 탭 전환
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// 복사
+function copyResult() {
+  const text = document.getElementById('resultText').textContent;
+  if (!text) { showToast('복사할 내용이 없습니다'); return; }
+  navigator.clipboard.writeText(text).then(() => showToast('클립보드에 복사되었습니다 ✓'));
+}
+
+function clearResult() {
+  generatedText = '';
+  document.getElementById('resultText').style.display = 'none';
+  document.getElementById('resultText').textContent = '';
+  document.getElementById('charCount').textContent = '';
+  document.getElementById('resultArea').style.display = 'block';
+  document.getElementById('resultArea').innerHTML = `
+    <div class="placeholder">
+      <div class="icon">✍️</div>
+      <div>왼쪽에서 주제를 입력하고<br><strong>AI 글 생성하기</strong>를 눌러보세요</div>
+    </div>`;
+}
+
+// 템플릿
+function openSaveTemplateModal() {
+  document.getElementById('templateName').value = document.getElementById('topic').value || '';
+  document.getElementById('saveTemplateModal').classList.add('show');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+function saveTemplate() {
+  const name = document.getElementById('templateName').value.trim();
+  if (!name) { showToast('템플릿 이름을 입력해주세요'); return; }
+
+  const template = {
+    id: Date.now(),
+    name,
+    topic: document.getElementById('topic').value,
+    category: document.getElementById('category').value,
+    tone: document.getElementById('tone').value,
+    memo: document.getElementById('memo').value,
+    length: document.getElementById('length').value,
+  };
+
+  templates.unshift(template);
+  localStorage.setItem('blog_templates', JSON.stringify(templates));
+  renderTemplates();
+  closeModal('saveTemplateModal');
+  showToast('템플릿이 저장되었습니다 ✓');
+}
+
+function loadTemplate(id) {
+  const t = templates.find(t => t.id === id);
+  if (!t) return;
+  document.getElementById('topic').value = t.topic;
+  document.getElementById('category').value = t.category;
+  document.getElementById('tone').value = t.tone;
+  document.getElementById('memo').value = t.memo;
+  document.getElementById('length').value = t.length;
+  showToast(`"${t.name}" 템플릿 불러옴`);
+}
+
+function deleteTemplate(id) {
+  templates = templates.filter(t => t.id !== id);
+  localStorage.setItem('blog_templates', JSON.stringify(templates));
+  renderTemplates();
+  showToast('템플릿이 삭제되었습니다');
+}
+
+function renderTemplates() {
+  const list = document.getElementById('templateList');
+  if (!templates.length) {
+    list.innerHTML = '<div style="color:#a0aec0; font-size:13px; text-align:center; padding:12px">저장된 템플릿이 없습니다</div>';
+    return;
+  }
+  list.innerHTML = templates.map(t => `
+    <div class="template-item">
+      <span onclick="loadTemplate(${t.id})">${t.name}</span>
+      <div class="actions">
+        <button class="btn btn-secondary btn-sm" onclick="loadTemplate(${t.id})">불러오기</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteTemplate(${t.id})">삭제</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// 토스트
+function toggleCpaExample() {
+  const box = document.getElementById('cpaExampleBox');
+  const arrow = document.getElementById('cpaExampleArrow');
+  const isOpen = box.style.display !== 'none';
+  box.style.display = isOpen ? 'none' : 'block';
+  arrow.textContent = isOpen ? '▼' : '▲';
+}
+
+function toggleExample() {
+  const box = document.getElementById('exampleBox');
+  const arrow = document.getElementById('exampleArrow');
+  const isOpen = box.style.display !== 'none';
+  box.style.display = isOpen ? 'none' : 'block';
+  arrow.textContent = isOpen ? '▼' : '▲';
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// 모달 외부 클릭
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('show'); });
+});
+</script>
+</body>
+</html>
